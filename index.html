@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>T.C.A - (ProtótipoAPP) </title>
+
+  <style>
+    /* ===== ÁREA QUE VOCÊ PODE EDITAR: CORES, ESTILO ===== */
+    :root{
+      --bg:hsl(249, 100%, 50%);        /* Cor do fundo */
+      --card:#7096ff;         /* Cor dos cards (caixas) */
+      --accent:#000000;    /* Cor principal dos botões e título */
+      --muted:#000000;        /* Cor do texto secundário */
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+    }
+
+    /* ===== NÃO MEXER (estilização geral) ===== */
+    body{margin:0;background:linear-gradient(135deg,#ffffff 0%,#001aff 100%);display:flex;align-items:center;justify-content:center;min-height:100vh;padding:50px;}
+    .container{max-width:980px;width:100%;display:grid;grid-template-columns:1fr 420px;gap:24px;align-items:start;}
+    .card{background:var(--card);border-radius:14px;padding:20px;box-shadow:0 6px 20px rgba(18,18,18,0.06);}
+    .invite h1{margin:0;color:var(--accent);font-size:28px;}
+    .invite p{color:var(--muted);margin:6px 0 12px;}
+    .btn{display:inline-block;padding:10px 14px;border-radius:10px;text-decoration:none;color:rgb(15, 13, 13);background:var(--accent);font-weight:600;margin-right:8px;}
+    .small{font-size:13px;color:#444;margin-top:8px}
+    .qr-section{display:flex;flex-direction:column;gap:12px}
+    .qrcanvas{width:100%;height:auto;border-radius:8px;border:1px dashed #7096ff;padding:px;background:#7096ff}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .control-btn{padding:8px 10px;border-radius:8px;border:1px solid #000000;background:#ffffff;cursor:pointer}
+    .scanner{position:relative;}
+    video{width:100%;border-radius:10px;background:#000}
+    .result{padding:10px;border-radius:8px;background:#000000;font-size:14px}
+    footer{font-size:12px;color:#999;margin-top:10px}
+    @media (max-width:880px){ .container{grid-template-columns:1fr; } }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <!-- ===== ÁREA QUE VOCÊ PODE EDITAR: TEXTO DO SEU PROJETO / APP ===== -->
+    <div class="Card T.C.A">
+      <h1>T.C.A 9ºA</h1> <!-- Título: pode trocar -->
+      <p><strong>GRUPO:</strong>
+        Diogo |
+        Carol |
+        Beatriz |
+        Brenda  |
+      Maria Xavier - 9ºA
+     </p>
+        <p><strong>Assunto: </strong>Consumismo/dependência tecnológica</p> <!-- Texto principal -->
+      <p>Escaneie o QR Code ao lado ➡️</p> <!-- Texto principal -->
+      <p><strong>E Preencha o formulário!</strong>
+    </div>
+
+
+    <!-- ===== NÃO MEXER: FUNÇÃO DO QR CODE E SCANNER ===== -->
+    <div class="card">
+      <h3 style="margin-top:0">Consumismo/dependência tecnológica</h3>
+
+      <div class="qr-section">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>Escaneie o QR Code a baixo!</strong>
+        
+          </div>
+
+          <div class="qrcanvas" id="qrcodeWrap" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <div id="Q1"></div>
+          </div>
+          <div class="small"><strong>→ Formulário ⬆️ </strong></div>
+                 <small class="small"><strong>Criador: Diogo C. Caldas 9ºA</strong></small>
+        </div>
+        <!-- Scanner QR -->
+        <div>
+            </div>
+          </div>
+          <div style="margin-top:10px">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ===== NÃO MEXER: CÓDIGO DO QR E SCANNER ===== -->
+  <script src="https://unpkg.com/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/jsqr/dist/jsQR.js"></script>
+  <script>
+    /* ---- EDITAR APENAS OS LINKS AQUI SE QUISER ---- */
+    const urlForm = "https://docs.google.com/forms/d/e/1FAIpQLScSlQg2ZaRlX81UBW7DOWFaD0lV2PvzMoqphMepukTY1qaVag/viewform?usp=publish-editor";       // Link do QR 2
+
+
+    /* NÃO MEXER DAQUI PARA BAIXO */
+    new QRCode(document.getElementById("Q1"), { text: urlForm, width: 145, height: 145, correctLevel: QRCode.CorrectLevel.H });
+
+    const video = document.getElementById("video");
+    const overlay = document.getElementById("overlay");
+    const scanResult = document.getElementById("scanResult");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    let stream = null;
+    let scanning = false;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+
+    async function startScanner(){
+      if(scanning) return;
+      try{
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } , audio:false });
+        video.srcObject = stream;
+        await video.play();
+        scanning = true;
+        overlay.style.display = "";
+        tick();
+      }catch(e){
+        alert("Erro ao acessar câmera: " + (e.message || e));
+      }
+    }
+
+    function stopScanner(){
+      scanning = false;
+      overlay.style.display = "none";
+      if(stream){
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+    }
+
+    function tick(){
+      if(!scanning) return;
+      if(video.readyState === video.HAVE_ENOUGH_DATA){
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = ctx.getImageData(0,0,canvas.width,canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: "attemptBoth" });
+        if(code){
+          scanResult.textContent = "Resultado: " + code.data;
+          if(/^https?:\/\//.test(code.data)){
+            window.open(code.data, "_blank");
+          }
+          stopScanner();
+          return;
+        } else {
+          scanResult.textContent = "Resultado: — (nenhum QR detectado)";
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    startBtn.addEventListener("click", startScanner);
+    stopBtn.addEventListener("click", stopScanner);
+
+    document.getElementById("Q1").querySelector("img").style.cursor = "pointer";
+    document.getElementById("Q1").addEventListener("click", ()=> window.open(urlForm, "_blank"));
+  </script>
+
+</body>
+</html>
